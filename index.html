@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Napoli – Itinerar 6 zile + Hartă (v7b)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--text:#e5e7eb;--green:#22c55e;--blue:#60a5fa;--amber:#f59e0b;--red:#ef4444;--purple:#a78bfa;--cyan:#22d3ee;--chip:#cbd5e1}
+    html,body{height:100%}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Helvetica,Arial;color:var(--text);background:linear-gradient(180deg,#0b1220,#0f172a 30% 70%,#0b1220)}
+    header{position:sticky;top:0;z-index:1000;backdrop-filter:blur(6px);background:rgba(15,23,42,.75);border-bottom:1px solid rgba(148,163,184,.2);display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(96,165,250,.15);color:#dbeafe;font-weight:600}
+    .layout{display:grid;grid-template-columns:440px 1fr;gap:16px;padding:16px}@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+    .panel{background:rgba(17,24,39,.85);border:1px solid rgba(148,163,184,.18);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    #map{height:55vh;min-height:420px}
+    .sidebar{position:sticky;top:68px;align-self:start;display:grid;gap:12px}
+    .day-card{border-radius:16px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.16);overflow:hidden}
+    .day-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:rgba(96,165,250,.12);border-bottom:1px solid rgba(148,163,184,.16);flex-wrap:wrap}
+    .day-header h3{margin:0;font-size:1rem}.budget{font-weight:800;color:#fde68a}.wx{display:flex;align-items:center;gap:6px;font-size:.9rem;color:#cbd5e1}
+    .segments{display:grid;gap:10px;padding:10px}
+    .segment{display:grid;grid-template-columns:84px 1fr 200px;gap:10px;padding:10px;border-radius:12px;border:1px solid rgba(148,163,184,.15);background:rgba(17,24,39,.6);align-items:start}
+    .time{color:#bae6fd;font-weight:700}.place h4{margin:0 0 6px 0;font-size:.98rem}.place p{margin:.1rem 0;color:var(--muted);font-size:.93rem}.desc{color:#cbd5e1}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chip{font-size:.78rem;padding:4px 8px;border-radius:999px;border:1px solid rgba(148,163,184,.22);color:var(--chip)}
+    .chip.home{border-color:#22d3ee;background:#22d3ee22;color:#a5f3fc}
+    .seg-photo{width:100%;height:130px;border-radius:12px;overflow:hidden;background:#0b1220;border:1px solid rgba(148,163,184,.18)}.seg-photo img{width:100%;height:100%;object-fit:cover;display:block}
+    .section{margin:16px;padding:12px}.section h2{margin:6px 0 12px;font-size:1.15rem}
+    .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .info-card{background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.16);border-radius:14px;overflow:hidden;display:grid}
+    .info-card .meta{padding:12px;display:grid;gap:8px}.info-card h3{margin:0;font-size:1rem}.info-card p{margin:0;color:var(--muted);font-size:.92rem}
+    .thumb{aspect-ratio:16/10;width:100%;object-fit:cover;display:block;background:#0b1220}
+    .legend{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid rgba(148,163,184,.15);color:#cbd5e1;flex-wrap:wrap}
+    .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+    .controls{display:flex;flex-wrap:wrap;gap:8px;padding:10px}
+    .toggle{cursor:pointer;padding:7px 10px;border-radius:999px;background:rgba(34,197,94,.15);color:#bbf7d0;border:1px solid rgba(34,197,94,.35);font-weight:700}
+    .toggle.off{background:rgba(148,163,184,.15);color:#e5e7eb;border-color:rgba(148,163,184,.35)}
+    .tools{display:flex;gap:8px;padding:8px 12px;border-top:1px dashed rgba(148,163,184,.2);align-items:center;flex-wrap:wrap}
+    .btn{cursor:pointer;border:1px solid rgba(148,163,184,.35);background:rgba(148,163,184,.15);color:#e5e7eb;border-radius:10px;padding:6px 10px;font-weight:700}
+    .btn.primary{border-color:#22c55e;color:#052e16;background:#22c55e22}
+    .toast{display:none;margin-left:8px;color:#bbf7d0}
+    /* Costs */
+    .costs{padding:8px 10px;border-top:1px dashed rgba(148,163,184,.2);background:rgba(2,6,23,.45)}
+    .costs h4{margin:6px 0 8px;font-size:1rem}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid rgba(148,163,184,.18);padding:6px;font-size:.9rem}
+    th{background:rgba(148,163,184,.12);text-align:left}
+    tfoot td{font-weight:800}
+    input[type="number"], input[type="text"], select{width:100%;box-sizing:border-box;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.25);border-radius:8px;color:#e5e7eb;padding:6px}
+    .wx-mini{font-size:.88rem;opacity:.9}
+  </style>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+</head>
+<body>
+  <header>
+    <span class="pill">Napoli · Itinerar 6 zile · Hartă interactivă</span>
+    <span class="pill">Mic dejun inclus · Punct de plecare/întoarcere: cazarea voastră</span>
+    <span class="pill"><input type="checkbox" id="toggleOnlinePhotos"> Poze online (Wikipedia)</span>
+    <span id="wxStatus" class="pill">Vreme: se actualizează zilnic la 06:00 (Europa/Rome)</span>
+  </header>
+
+  <div class="layout">
+    <div class="panel">
+      <div id="map"></div>
+      <div class="controls" id="layerToggles"></div>
+      <div class="legend">
+        <span class="dot" style="background:var(--green)"></span> Ziua 1
+        <span class="dot" style="background:var(--blue)"></span> Ziua 2
+        <span class="dot" style="background:var(--amber)"></span> Ziua 3
+        <span class="dot" style="background:var(--red)"></span> Ziua 4
+        <span class="dot" style="background:var(--purple)"></span> Ziua 5
+        <span class="dot" style="background:var(--cyan)"></span> Ziua 6
+      </div>
+      <div class="tools">
+        <button class="btn primary" id="setHomeBtn">Setează/mută cazarea pe hartă (click pe hartă)</button>
+        <span id="homeInfo" style="font-size:.9rem;color:#cbd5e1;"></span>
+      </div>
+    </div>
+
+    <div class="sidebar"></div>
+  </div>
+
+  <section class="panel section">
+    <h2>Logistică · zboruri & cazare (17–22 august)</h2>
+    <div class="timeline" id="logistics"></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Galerie – imagini offline (stabile)</h2>
+    <div class="list" id="gallery"></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Recomandări restaurante, pizzerii & cafenele</h2>
+    <div class="list" id="foodList"></div>
+  </section>
+
+  <section class="panel section">
+    <h2>Deserturi & Gelato celebre</h2>
+    <div class="list" id="dessertList"></div>
+  </section>
+
+  <section class="panel section" style="margin-bottom:20px;">
+    <h2>Obiective extra (dacă mai aveți timp)</h2>
+    <div class="list" id="extraList"></div>
+  </section>
+
+<script>
+// ---- Dates & helpers
+const TRIP_START="2025-08-17"; const TRIP_DAYS=6; const TZ="Europe/Rome";
+const gmaps=(lat,lng,label)=>`https://www.google.com/maps/search/?api=1&query=${lat},${lng}${label?`%20(${encodeURIComponent(label)})`:''}`;
+const gmapsPlace=q=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+function offlineThumb(title){const colors=["#1e3a8a","#065f46","#7c2d12","#3f1d6b","#134e4a","#3b0764","#14532d","#9a3412"];const c=colors[Math.abs(hashCode(title))%colors.length];const txt=title.replace(/</g,"&lt;").replace(/>/g,"&gt;");const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 750'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c}'/><stop offset='1' stop-color='#0b1220'/></linearGradient></defs><rect width='1200' height='750' fill='url(#g)'/><g fill='rgba(255,255,255,0.15)'><circle cx='150' cy='120' r='90'/><circle cx='1060' cy='620' r='120'/><rect x='500' y='200' width='260' height='260' rx='30'/></g><text x='50' y='700' font-size='64' font-family='system-ui, -apple-system, Segoe UI, Roboto' fill='#e5e7eb'>${txt}</text></svg>`;return "data:image/svg+xml;utf8,"+encodeURIComponent(svg)}function hashCode(str){let h=0;for(let i=0;i<str.length;i++){h=((h<<5)-h)+str.charCodeAt(i);h|=0}return h}
+async function wikiThumb(title){try{const r=await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);if(!r.ok)return null;const d=await r.json();return d.thumbnail?.source||d.originalimage?.source||null}catch(e){return null}}
+function romeNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:TZ}))}function romeYYYYMMDD(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),da=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${da}`}function shouldRefreshWeather(){const now=romeNow();const last=JSON.parse(localStorage.getItem('wx_last')||'null');const today=romeYYYYMMDD(now);const six=new Date(romeNow());six.setHours(6,0,0,0);if(!last) return now>=six;if(last.date!==today) return now>=six;return false}
+async function fetchWeather(){const lat=40.8518,lon=14.2681;const endDate=new Date(TRIP_START);endDate.setDate(endDate.getDate()+TRIP_DAYS-1);const end=romeYYYYMMDD(endDate);const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=${encodeURIComponent(TZ)}&start_date=${TRIP_START}&end_date=${end}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max`;const res=await fetch(url);if(!res.ok) throw new Error('Weather fetch failed');const data=await res.json();localStorage.setItem('wx_data',JSON.stringify(data));localStorage.setItem('wx_last',JSON.stringify({date:romeYYYYMMDD(romeNow()),ts:Date.now()}));return data}function wxIcon(code){if([0].includes(code))return"☀️";if([1].includes(code))return"🌤️";if([2].includes(code))return"⛅";if([3].includes(code))return"☁️";if([45,48].includes(code))return"🌫️";if([51,53,55,56,57].includes(code))return"🌦️";if([61,63,65,66,67].includes(code))return"🌧️";if([71,73,75,77,85,86].includes(code))return"❄️";if([95,96,99].includes(code))return"⛈️";return"🌡️"}function setWxStatus(t){document.getElementById('wxStatus').textContent=t}
+function parseEuro(text){if(!text)return null;const cleaned=text.replace(',', '.').replace(/[^\d\.\-–~ ]/g,' ');const m=cleaned.match(/(\d+(\.\d+)?)(\s*[–-]\s*(\d+(\.\d+)?))?/);if(!m)return null;if(m[4])return(parseFloat(m[1])+parseFloat(m[4]))/2;return parseFloat(m[1])}
+const HOME_ADDRESS_TXT="Via Ferrara 1° Piano, scala C, interno 17 (Central Station)";const HOME_QUERY="Via Ferrara 1° Piano, scala C, interno 17, Central Station, Napoli, Italy";
+
+const itineraryBase=[
+  {day:1,color:'var(--green)',title:'Sosire · Check-in (14:00) · Centro Storico lejer',budget:28,startAtHome:true,endAtHome:true,segments:[
+    {time:'14:00',name:'Check-in la cazare',lat:null,lng:null,notes:HOME_ADDRESS_TXT,desc:'Lăsați bagajele, scurtă pauză.',tags:['cazare']},
+    {time:'15:00',name:'Spaccanapoli & Piazza del Gesù',lat:40.8474,lng:14.2522,notes:'Plimbare lejeră.',desc:'Artera istorică ce „taie” centrul vechi.',tags:['gratis'],photo:'Spaccanapoli'},
+    {time:'16:00',name:'Chiesa del Gesù Nuovo',lat:40.8471,lng:14.2517,notes:'',desc:'Fațadă cu blocuri „diamantate”; interior baroc.',tags:['gratis'],photo:'Gesù Nuovo'},
+    {time:'17:00',name:'Caffè & dulciuri – zona Bellini',lat:40.8493,lng:14.2522,notes:'Piazzetta cozy.',desc:'Pauză espresso/spritz.',tags:['~4 €'],photo:'Piazza Bellini, Naples'},
+    {time:'19:30',name:'Cină – Da Michele (sau alternativă fără coadă)',lat:40.8502,lng:14.2639,notes:'',desc:'Margherita sau Marinara – cult.',tags:['~15 €'],photo:"L'Antica Pizzeria da Michele"}
+  ]},
+  {day:2,color:'var(--blue)',title:'Pompei + seară pe Toledo/Plebiscito',budget:48,startAtHome:true,endAtHome:true,segments:[
+    {time:'08:15',name:'Garibaldi (plecare)',lat:40.8521,lng:14.2725,notes:'Metrou scurt sau 12 min pe jos.',desc:'Hub feroviar principal.',tags:['1,20 €'],photo:'Napoli Centrale railway station'},
+    {time:'08:40',name:'Circumvesuviana → Pompei Scavi',lat:40.8519,lng:14.2721,notes:'≈40 min',desc:'Tren local spre sit.',tags:['3,20 €'],photo:'Circumvesuviana'},
+    {time:'09:30–13:00',name:'Parcul arheologic Pompei',lat:40.7497,lng:14.4870,notes:'',desc:'Oraș roman conservat (79 d.Hr.).',tags:['bilet 16 €'],photo:'Pompeii'},
+    {time:'16:15',name:'Galleria Umberto I',lat:40.8389,lng:14.2490,notes:'',desc:'Cupolă spectaculoasă.',tags:['gelato ~3 €'],photo:'Galleria Umberto I'}
+  ]},
+  {day:3,color:'var(--amber)',title:'Capri – Giardini di Augusto · Piazzetta · Anacapri',budget:131,startAtHome:true,endAtHome:true,segments:[
+    {time:'07:45',name:'Molo Beverello – ferry spre Capri',lat:40.8397,lng:14.2542,notes:'',desc:'Hidrofoil ~50 min.',tags:['~25 €'],photo:'Port of Naples'},
+    {time:'10:00',name:'Giardini di Augusto',lat:40.5486,lng:14.2439,notes:'',desc:'Priveliști Faraglioni & Via Krupp.',tags:['~1,5 €'],photo:'Gardens of Augustus'},
+    {time:'14:15',name:'Monte Solaro (Anacapri, opțional)',lat:40.5487,lng:14.2164,notes:'',desc:'Telecabină cu panoramă maximă.',tags:['14 €'],photo:'Monte Solaro'}
+  ]},
+  {day:4,color:'var(--red)',title:'Coasta Amalfi – Sorrento · Positano · Amalfi',budget:50,startAtHome:true,endAtHome:true,segments:[
+    {time:'07:30',name:'Circumvesuviana → Sorrento',lat:40.8519,lng:14.2721,notes:'Campania Express',desc:'Varianta mai comodă.',tags:['4,90 €'],photo:'Sorrento'},
+    {time:'10:45',name:'Positano – plimbare',lat:40.6281,lng:14.4845,notes:'',desc:'Case pastel & plajă.',tags:['gratis'],photo:'Positano'},
+    {time:'13:30',name:'Amalfi – prânz + catedrală',lat:40.6336,lng:14.6020,notes:'',desc:'Specialități cu lămâi.',tags:['~15 €'],photo:'Amalfi'}
+  ]},
+  {day:5,color:'var(--purple)',title:'Vomero · Castel Sant’Elmo · Chiaia · Lungomare',budget:40,startAtHome:true,endAtHome:true,segments:[
+    {time:'09:00',name:'Vanvitelli (L1) – Vomero',lat:40.8424,lng:14.2308,notes:'',desc:'Cartier elegant & sigur.',tags:['1,20 €'],photo:'Vanvitelli station'},
+    {time:"09:15",name:"Castel Sant'Elmo",lat:40.8429,lng:14.2300,notes:'',desc:'Vedere 360° asupra golfului.',tags:['5 €'],photo:"Castel Sant'Elmo"},
+    {time:'14:30',name:"Castel dell'Ovo",lat:40.8285,lng:14.2476,notes:'',desc:'Fortăreață pe insuliță.',tags:['gratis'],photo:"Castel dell'Ovo"}
+  ]},
+  {day:6,color:'var(--cyan)',title:'Check-out (11:00) · Transfer spre Aeroport Salerno (QSR)',budget:20,startAtHome:true,endAtHome:false,segments:[
+    {time:'11:00',name:'Check-out & plecare din cazare',lat:null,lng:null,notes:HOME_ADDRESS_TXT,desc:'Lăsați cheile, porniți spre gară.',tags:['cazare']},
+    {time:'11:20',name:'Napoli Centrale / Garibaldi',lat:40.8521,lng:14.2725,notes:'',desc:'Tren spre Salerno (REG/IC) ~40–50 min.',tags:['~6–12 €'],photo:'Napoli Centrale railway station'},
+    {time:'12:30',name:'Salerno (oraș) → Aeroport QSR',lat:40.6573,lng:14.7937,notes:'',desc:'Taxi/bus (30–45 min). Ajungeți cu 2 h înainte.',tags:['~25–40 € taxi'],photo:'Salerno'}
+  ]}
+];
+
+const food=[
+  {name:"Antica Pizzeria Port'Alba (prima pizzerie din lume)",type:'Pizzerie',address:"Via Port'Alba 18",note:"Din 1738/1830 · margherita clasică",link:gmapsPlace("Antica Pizzeria Port'Alba, Napoli"),tags:['istorică','ieftină']},
+  {name:"L’Antica Pizzeria da Michele",type:'Pizzerie',address:"Via Cesare Sersale 1",note:"Doar Margherita & Marinara · coadă lungă",link:gmapsPlace("L'Antica Pizzeria da Michele, Napoli"),tags:['cult']},
+  {name:"Gino Sorbillo – Via dei Tribunali",type:'Pizzerie',address:"Via dei Tribunali 32",note:"Ingrediente premium, vibe tânăr",link:gmapsPlace("Gino Sorbillo Via dei Tribunali"),tags:['popular']},
+  {name:"Pizzeria Di Matteo",type:'Pizzerie',address:"Via dei Tribunali 94",note:"Pizza fritta & street food",link:gmapsPlace("Pizzeria Di Matteo Napoli"),tags:['street food']},
+  {name:"Starita a Materdei",type:'Pizzerie',address:"Via Materdei 27/28",note:"Montanara prăjită apoi coaptă",link:gmapsPlace("Starita a Materdei"),tags:['tradiție']},
+  {name:"50 Kalò di Ciro Salvo",type:'Pizzerie',address:"Piazza Sannazaro 201/B",note:"Aluat excelent, premiată",link:gmapsPlace("50 Kalò di Ciro Salvo"),tags:['top dough']},
+  {name:"La Figlia del Presidente",type:'Pizzerie',address:"Via del Grande Archivio 24",note:"Pizza fritta uriașă",link:gmapsPlace("La Figlia del Presidente"),tags:['porții mari']},
+  {name:"Tandem",type:'Restaurant',address:"Via Giovanni Paladino 51",note:"Special ragù napoletan & genoveză",link:gmapsPlace("Tandem Napoli Via Paladino"),tags:['ragù','local']},
+  {name:"Osteria da Carmela",type:'Restaurant',address:"Via Conte di Ruvo 12",note:"Pasta e patate con provola",link:gmapsPlace("Osteria da Carmela Napoli"),tags:['tradițional']},
+  {name:"La Cantina dei Lazzari",type:'Restaurant',address:"Via Santa Lucia 145",note:"Spaghetti alle vongole, aproape de mare",link:gmapsPlace("La Cantina dei Lazzari Napoli"),tags:['pește']},
+  {name:"Mimì alla Ferrovia",type:'Restaurant',address:"Via Alfonso d’Aragona 19/21",note:"Clasic napoletan, bun lângă gară",link:gmapsPlace("Mimì alla Ferrovia Napoli"),tags:['clasic']},
+  {name:"Trattoria Nennella",type:'Restaurant',address:"Vico Lungo Teatro Nuovo, 103",note:"Quartieri Spagnoli, atmosferă haioasă",link:gmapsPlace("Trattoria Nennella Napoli"),tags:['show','ieftin']},
+  {name:"Osteria della Mattonella",type:'Restaurant',address:"Via Giovanni Nicotera 13",note:"Genovese excelentă",link:gmapsPlace("Osteria della Mattonella Napoli"),tags:['genovese']},
+  {name:"Gran Caffè Gambrinus",type:'Cafenea',address:"Piazza Trieste e Trento 42",note:"Cafenea istorică · sfogliatella & babà",link:gmapsPlace("Gran Caffè Gambrinus Napoli"),tags:['istoric']},
+  {name:"Caffetteria del Professore",type:'Cafenea',address:"Piazza Trieste e Trento 46",note:"Espresso alla nocciola",link:gmapsPlace("Caffetteria del Professore Napoli"),tags:['espresso special']},
+  {name:"Caffè Mexico (Via Toledo)",type:'Cafenea',address:"Mai multe locații",note:"Espresso intens",link:gmapsPlace("Caffè Mexico Via Toledo"),tags:['lanț local']},
+  {name:"La Sfogliatella Mary",type:'Pasticcerie',address:"Galleria Umberto I 66",note:"Sfogliatella riccia/frolla",link:gmapsPlace("La Sfogliatella Mary Napoli"),tags:['dulce']},
+  {name:"Pintauro",type:'Pasticcerie',address:"Via Toledo 275",note:"Pionierul sfogliatellei",link:gmapsPlace("Pintauro Napoli"),tags:['tradiție']}
+];
+
+const desserts=[
+  {name:"Antico Forno delle Sfogliatelle Attanasio",type:"Sfogliatelle",address:"Vico Ferrovia 1-2-3 (lângă gară)",note:"Cea mai celebră sfogliatella aproape de cazare.",link:gmapsPlace("Antico Forno delle Sfogliatelle Attanasio Napoli"),tags:["must"]},
+  {name:"Gay-Odin",type:"Ciocolaterie & Gelato",address:"Diverse locații (Via Toledo, Chiaia)",note:"Ciocolată artizanală + gelato cu cacao propriu-prăjită.",link:gmapsPlace("Gay-Odin Napoli"),tags:["clasic"]},
+  {name:"Casa Infante",type:"Gelato & Pasticceria",address:"Mai multe locații",note:"Gelato cremos, cannoli, biscuiți.",link:gmapsPlace("Casa Infante Napoli"),tags:["gelato"]},
+  {name:"Mennella",type:"Gelato",address:"Mai multe locații",note:"Gelato premiat, fructe proaspete.",link:gmapsPlace("Gelateria Mennella Napoli"),tags:["popular"]},
+  {name:"Fantasia Gelati",type:"Gelato",address:"Via Toledo + sucursale",note:"Porții mari, multe arome.",link:gmapsPlace("Fantasia Gelati Napoli"),tags:["porții mari"]},
+  {name:"Chalet Ciro 1952",type:"Gelato & Graffa",address:"Via Caracciolo 1 (Lungomare)",note:"Cornete uriașe, graffe calde pe faleză.",link:gmapsPlace("Chalet Ciro 1952 Napoli"),tags:["faleză"]},
+  {name:"La Scimmia",type:"Pasticceria",address:"Piazza Carità 4",note:"Profiterol & babà, locație istorică.",link:gmapsPlace("La Scimmia Napoli"),tags:["istoric"]},
+  {name:"Pasticceria Carraturo",type:"Pasticceria",address:"Via Casanova 97",note:"Sfogliatellă clasică; aproape de Garibaldi.",link:gmapsPlace("Pasticceria Carraturo Napoli"),tags:["clasic"]}
+];
+
+// --- Map
+const map=L.map('map',{zoomControl:true}).setView([40.8518,14.2681],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+function markerIcon(color){return L.divIcon({className:'custom-marker',html:`<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.25)"></div>`,iconSize:[14,14],iconAnchor:[7,7]})}
+function homeIcon(){return L.divIcon({className:'home-marker',html:`<div style="width:18px;height:18px;border-radius:50%;background:#22d3ee;box-shadow:0 0 0 2px #fff, 0 0 0 4px rgba(34,211,238,.35)"></div>`,iconSize:[18,18],iconAnchor:[9,9]})}
+
+let dayLayers={}; let homeMarker=null; let homeLatLng=null; const toggles=document.getElementById('layerToggles');
+
+// ---- Costs
+function costKey(day){return `napoli_costs_day_${day}`}
+function parseEuro(text){if(!text)return null;const cleaned=text.replace(',', '.').replace(/[^\d\.\-–~ ]/g,' ');const m=cleaned.match(/(\d+(\.\d+)?)(\s*[–-]\s*(\d+(\.\d+)?))?/);if(!m)return null;return m[4]?(parseFloat(m[1])+parseFloat(m[4]))/2:parseFloat(m[1])}
+function defaultCostsForDay(day){const found=[];const d=itineraryBase.find(x=>x.day===day);if(!d)return found;d.segments.forEach(s=>{const euroTag=(s.tags||[]).find(t=>t.includes('€'));if(euroTag){const val=parseEuro(euroTag);if(val!=null){let cat='Altul';const n=(s.name||'').toLowerCase();if(/metrou|bus|ferry|tren|circumvesuviana|funicular/.test(n)||/campania express|sita|alibus/i.test(euroTag))cat='Transport';if(/bilet/.test(euroTag)||/muzeu|catedral|castel|capella|parc/.test(n))cat='Bilet';if(/gelato|dulce|sfogliatella|cafea|espresso/.test(n)||/gelato|dulce/.test(euroTag))cat='Dulciuri/Gelato';if(/prânz|cină|restaurant|pizzerie|sorbillo|da michele|starita|kalò|trattoria|osteria/.test(n))cat='Mâncare';found.push({time:s.time||'',place:s.name,cat,amount:val,note:'estimat'})}}});return found}
+function renderCosts(day,rows){const tbody=document.getElementById(`tbody-day-${day}`);tbody.innerHTML='';rows.forEach((r,idx)=>{const tr=document.createElement('tr');tr.innerHTML=`<td><input type="text" value="${r.time||''}" onchange="onCostChange(${day},${idx},'time',this.value)"></td><td><input type="text" value="${r.place||''}" onchange="onCostChange(${day},${idx},'place',this.value)"></td><td><select onchange="onCostChange(${day},${idx},'cat',this.value)">${['Transport','Bilet','Mâncare','Dulciuri/Gelato','Cafea','Suvenir','Altul'].map(opt=>`<option ${r.cat===opt?'selected':''}>${opt}</option>`).join('')}</select></td><td><input type="number" step="0.1" value="${r.amount!=null?r.amount:''}" onchange="onCostChange(${day},${idx},'amount',parseFloat(this.value))"></td><td><input type="text" value="${r.note||''}" onchange="onCostChange(${day},${idx},'note',this.value)"></td><td><button class="btn" onclick="deleteCostRow(${day},${idx})">Șterge</button></td>`;tbody.appendChild(tr)});const total=rows.reduce((s,x)=>s+(parseFloat(x.amount)||0),0);document.getElementById(`tfoot-sum-${day}`).textContent=total.toFixed(2);document.getElementById(`total-day-${day}`).textContent=`Total: ${total.toFixed(2)} €`}
+function initCostsTables(){itineraryBase.forEach(d=>{const key=costKey(d.day);let rows=JSON.parse(localStorage.getItem(key)||'null');if(!rows){rows=defaultCostsForDay(d.day);localStorage.setItem(key,JSON.stringify(rows))}renderCosts(d.day,rows)})}
+function onCostChange(day,idx,field,value){const key=costKey(day);const rows=JSON.parse(localStorage.getItem(key)||'[]');rows[idx][field]=value;localStorage.setItem(key,JSON.stringify(rows));renderCosts(day,rows)}
+function addCostRow(day){const key=costKey(day);const rows=JSON.parse(localStorage.getItem(key)||'[]');rows.push({time:'',place:'',cat:'Altul',amount:0,note:''});localStorage.setItem(key,JSON.stringify(rows));renderCosts(day,rows)}
+function deleteCostRow(day,idx){const key=costKey(day);const rows=JSON.parse(localStorage.getItem(key)||'[]');rows.splice(idx,1);localStorage.setItem(key,JSON.stringify(rows));renderCosts(day,rows)}
+function resetCosts(day){const rows=defaultCostsForDay(day);localStorage.setItem(costKey(day),JSON.stringify(rows));renderCosts(day,rows)}
+function saveCosts(day){const key=costKey(day);const rows=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify(rows));const t=document.getElementById(`toast-${day}`);t.style.display='inline';setTimeout(()=>t.style.display='none',1500)}
+function exportCSV(day){const key=costKey(day);const rows=JSON.parse(localStorage.getItem(key)||'[]');let csv='Ora,Locatie,Categorie,Suma,Nota\\n';rows.forEach(r=>{csv+=`"${r.time||''}","${(r.place||'').replace(/"/g,'""')}","${r.cat||''}",${r.amount||0},"${(r.note||'').replace(/"/g,'""')}"\\n`});const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`costuri_ziua_${day}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
+
+// ---- Build map + sidebar
+function buildLayersAndSidebar(wxByDate){
+  Object.values(dayLayers).forEach(g=>map.removeLayer(g));dayLayers={};document.querySelector('.sidebar').innerHTML='';toggles.innerHTML='';
+  const sidebar=document.querySelector('.sidebar');const all=[];
+  itineraryBase.forEach(d=>{
+    const segments=d.segments.map(s=>({...s}));
+    if(homeLatLng&&d.startAtHome){segments.unshift({time:segments[0]?.time||'08:00',name:'Plecare din cazare',lat:homeLatLng.lat,lng:homeLatLng.lng,notes:HOME_ADDRESS_TXT,desc:'Punct de start pentru ziua curentă.',tags:['start'],home:true})}
+    if(homeLatLng&&d.endAtHome){segments.push({time:'20:30',name:'Întoarcere la cazare',lat:homeLatLng.lat,lng:homeLatLng.lng,notes:HOME_ADDRESS_TXT,desc:'Punct de finish al zilei.',tags:['finish'],home:true})}
+    const g=L.layerGroup();
+    segments.forEach((s,idx)=>{const color=getComputedStyle(document.documentElement).getPropertyValue(d.color.replace('var(','').replace(')','')).trim()||d.color;const icon=s.home?homeIcon():markerIcon(color);const lat=s.lat??homeLatLng?.lat,lng=s.lng??homeLatLng?.lng;if(lat&&lng){all.push([lat,lng]);L.marker([lat,lng],{icon}).bindPopup(`<b>${s.time||''} · ${s.name}</b><br>${s.desc?`<small>${s.desc}</small><br>`:''}${(s.tags||[]).map(t=>`<span class='chip'>${t}</span>`).join(' ')}<br><a target='_blank' href='${gmaps(lat,lng,s.name)}'>Deschide în Google Maps ↗</a>`).addTo(g)}if(homeLatLng&&idx===0&&!s.home&&segments[0].home){L.polyline([[homeLatLng.lat,homeLatLng.lng],[s.lat,s.lng]],{color:'#94a3b8',dashArray:'6 6',weight:2}).addTo(g)}if(homeLatLng&&idx===segments.length-1&&!s.home&&segments[segments.length-1].home){L.polyline([[s.lat,s.lng],[homeLatLng.lat,homeLatLng.lng]],{color:'#94a3b8',dashArray:'6 6',weight:2}).addTo(g)}});
+    g.addTo(map);dayLayers[d.day]=g;
+    const b=document.createElement('button');b.className='toggle';b.textContent=`Ziua ${d.day}`;b.style.background=`${getComputedStyle(document.documentElement).getPropertyValue(d.color.replace('var(','').replace(')','')).trim()}55`;b.onclick=()=>{const v=map.hasLayer(dayLayers[d.day]);if(v){map.removeLayer(dayLayers[d.day]);b.classList.add('off')}else{dayLayers[d.day].addTo(map);b.classList.remove('off')}};toggles.appendChild(b);
+    const date=new Date(TRIP_START);date.setDate(date.getDate()+d.day-1);const dateKey=romeYYYYMMDD(date);const wx=wxByDate?.[dateKey];const wxHTML=wx?`<span class="wx">${wxIcon(wx.code)} ${Math.round(wx.tmax)}°/${Math.round(wx.tmin)}° · ${wx.pop}%</span>`:`<span class="wx">Vreme: în curs...</span>`;
+    const card=document.createElement('div');card.className='day-card';card.innerHTML=`<div class='day-header' style='border-left:6px solid ${getComputedStyle(document.documentElement).getPropertyValue(d.color.replace('var(','').replace(')','')).trim()}'><h3>Ziua ${d.day} · ${d.title}</h3><span class='budget'>~ ${d.budget} €</span>${wxHTML}</div><div class='segments'>${segments.map(s=>`<div class='segment' data-photo='${s.photo ? s.photo.replace(/'/g,"&apos;") : ""}'><div class='time'>${s.time||''}</div><div class='place'><h4>${s.name}</h4>${s.desc?`<p class='desc'>${s.desc}</p>`:''}${s.notes?`<p>${s.notes}</p>`:''}<div class='chips'>${(s.tags||[]).map(t=>`<span class='chip ${s.home?'home':''}'>${s.home?'cazare':t}</span>`).join('')}</div><div class='chips'><a class='chip' target='_blank' href='${gmaps(s.lat??homeLatLng?.lat,s.lng??homeLatLng?.lng,s.name)}'>Navighează ↗</a></div></div><div class='seg-photo'><img alt='${s.name}'/></div></div>`).join('')}</div><div class="costs" id="costs-day-${d.day}"><h4>Costuri Ziua ${d.day}</h4><div class="chips" style="margin-bottom:8px;"><button class="btn" onclick="addCostRow(${d.day})">+ Adaugă</button><button class="btn" onclick="resetCosts(${d.day})">Resetează</button><button class="btn" onclick="saveCosts(${d.day})">Salvează</button><button class="btn" onclick="exportCSV(${d.day})">Exportă CSV</button><span id="toast-${d.day}" class="toast">✔ Salvat</span><span id="total-day-${d.day}" class="chip">Total: 0 €</span></div><div style="overflow:auto;"><table><thead><tr><th>Ora</th><th>Locație</th><th>Categorie</th><th>Sumă (€)</th><th>Notă</th><th></th></tr></thead><tbody id="tbody-day-${d.day}"></tbody><tfoot><tr><td colspan="3">Total zi</td><td id="tfoot-sum-${d.day}">0</td><td colspan="2"></td></tr></tfoot></table></div><p class="wx-mini">Cheltuielile se salvează local (browser). Butonul „Salvează” confirmă și actualizează totalul.</p></div>`;sidebar.appendChild(card)});
+  if(all.length) map.fitBounds(all,{padding:[30,30]});
+  const online=document.getElementById('toggleOnlinePhotos').checked;(async()=>{const segs=document.querySelectorAll('.segment[data-photo]');for(const el of segs){const t=el.getAttribute('data-photo');const img=el.querySelector('.seg-photo img');if(!t){el.querySelector('.seg-photo').style.display='none';continue}img.src=offlineThumb(t);if(online){const url=await wikiThumb(t);if(url) img.src=url}}})();initCostsTables()
+}
+
+// --- Weather + home geocoding + lists rendering
+(async()=>{
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(HOME_QUERY)}`);if(r.ok){const a=await r.json();if(a&&a[0]) homeLatLng={lat:parseFloat(a[0].lat),lng:parseFloat(a[0].lon)}}}catch(e){} if(!homeLatLng){homeLatLng={lat:40.8589,lng:14.2725}}
+  L.marker([homeLatLng.lat,homeLatLng.lng],{icon:homeIcon()}).addTo(map).bindPopup(`Cazare · ${HOME_ADDRESS_TXT}`);
+  document.getElementById('homeInfo').innerHTML=`Cazare: <b>${HOME_ADDRESS_TXT}</b> · <a target="_blank" href='${gmaps(homeLatLng.lat,homeLatLng.lng,"Cazare")}'>Maps ↗</a>`;
+
+  let wxData=null; try{if(shouldRefreshWeather()){wxData=await fetchWeather();setWxStatus("Vreme: actualizată astăzi după 06:00")}
+    else{wxData=JSON.parse(localStorage.getItem('wx_data')||'null');if(wxData){setWxStatus("Vreme: din cache (ultima actualizare)")} else {wxData=await fetchWeather();setWxStatus("Vreme: actualizată acum")}}}catch(e){setWxStatus("Vreme: indisponibil (offline)")}
+
+  let wxByDate={}; try{const d=wxData?.daily;if(d){for(let i=0;i<d.time.length;i++){wxByDate[d.time[i]]={code:d.weathercode[i],tmax:d.temperature_2m_max[i],tmin:d.temperature_2m_min[i],pop:d.precipitation_probability_max[i]}}}}catch(e){}
+  buildLayersAndSidebar(wxByDate);
+
+  // Populate gallery (offline thumbs by default)
+  const galleryTitles=["Spaccanapoli","Cappella Sansevero","Naples Cathedral","Via San Gregorio Armeno","Piazza Bellini, Naples","Pompeii","Piazza del Plebiscito","Galleria Umberto I","Sorrento","Positano","Amalfi","Capri","Gardens of Augustus","Blue Grotto","Monte Solaro","Castel Sant'Elmo","Certosa di San Martino","Castel dell'Ovo"];
+  const gallery=document.getElementById('gallery'); for(const t of galleryTitles){const card=document.createElement('div');card.className='info-card';card.innerHTML=`<img class='thumb' alt='${t}' src='${offlineThumb(t)}'/><div class='meta'><h3>${t}</h3></div>`;gallery.appendChild(card)}
+  // Populate food & desserts
+  const foodList=document.getElementById('foodList'); food.forEach(f=>{const el=document.createElement('div');el.className='info-card';el.innerHTML=`<div class='meta'><h3>${f.name}</h3><p><b>${f.type}</b> · ${f.address}</p><p>${f.note}</p><div class='tags'><a class='tag' href='${f.link}' target='_blank'>Deschide în Google Maps ↗</a></div></div>`;foodList.appendChild(el)})
+  const dessertList=document.getElementById('dessertList'); desserts.forEach(d=>{const el=document.createElement('div');el.className='info-card';el.innerHTML=`<div class='meta'><h3>${d.name}</h3><p><b>${d.type}</b> · ${d.address}</p><p>${d.note}</p><div class='tags'><a class='tag' href='${d.link}' target='_blank'>Deschide în Google Maps ↗</a></div></div>`;dessertList.appendChild(el)})
+  // Extras with offline thumbs
+  const extras=[
+    {title:'Napoli Sotterranea',desc:'Tuneluri și cisterne romane sub oraș – tur ghidat.'},
+    {title:'Stazione Toledo',desc:'Stație de metrou-muzeu, artă spectaculoasă.'},
+    {title:'Teatro di San Carlo',desc:'Cel mai vechi teatru de operă activ din lume.'},
+    {title:'National Archaeological Museum, Naples',desc:'Colecții romane și pompeiene faimoase.'},
+    {title:'Castel Nuovo',desc:'Castel medieval lângă port.'},
+    {title:'Catacombs of San Gennaro',desc:'Catacombe creștine timpurii.'},
+    {title:'Herculaneum',desc:'Oraș antic îngropat, alternativă mai compactă la Pompei.'},
+    {title:'Royal Palace of Caserta',desc:'Palat regal grandios (excursie de o zi).'}
+  ];
+  const extraList=document.getElementById('extraList'); extras.forEach(x=>{const el=document.createElement('div');el.className='info-card';el.innerHTML=`<img class='thumb' alt='${x.title}' src='${offlineThumb(x.title)}'/><div class='meta'><h3>${x.title}</h3><p>${x.desc}</p><div class='tags'><a class='tag' target='_blank' href='${gmapsPlace(x.title+" Napoli")}'>Vezi pe hartă ↗</a></div></div>`;extraList.appendChild(el)})
+})();
+
+// Online photos toggle
+document.getElementById('toggleOnlinePhotos').addEventListener('change',()=>{buildLayersAndSidebar(JSON.parse(localStorage.getItem('wx_data')||'{}'))});
+
+// Logistics
+document.getElementById('logistics').innerHTML=`
+  <div class='tl-item'><b>17 aug</b> · Aterizare la <b>NAP</b>. Transfer Alibus/Taxi → <i>${HOME_ADDRESS_TXT}</i>. <b>Check‑in 14:00</b>, plimbare lejeră.</div>
+  <div class='tl-item'><b>18–21 aug</b> · Vizite conform itinerarului (start & finish la cazare în fiecare zi).</div>
+  <div class='tl-item'><b>22 aug</b> · <b>Check‑out 11:00</b>. Tren din Napoli Centrale → Salerno, apoi taxi/bus la <b>QSR</b> (plecare).</div>
+  <p class='wx-mini'>Tip: dacă zborul e devreme, porniți mai devreme spre Salerno sau luați în calcul un taxi direct (≈1 h 10 min).</p>
+`;
+</script>
+
+<script>
+// PWA: register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(console.error);
+  });
+}
+// Prompt Install tip (Chrome): show native install banner
+window.addEventListener('beforeinstallprompt', (e) => {
+  // Optionally, we could show a custom "Install app" button and call e.prompt() later
+  console.log('PWA install available');
+});
+</script>
+
+</body>
+</html>
